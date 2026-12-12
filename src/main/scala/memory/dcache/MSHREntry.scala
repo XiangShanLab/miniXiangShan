@@ -117,7 +117,7 @@ class MSHREntry(implicit p: Parameters) extends NSModule {
     LsuOp.sd -> 3.U
   ))
 
-  val ucWstrb = minixiangshan.mem.MemData.storeMask(reqPaddr, reqLsuOp, XLEN)
+  val ucWstrb = minixiangshan.mem.MemData.storeStrobe(reqPaddr, reqLsuOp, XLEN)
   val ucWdata = minixiangshan.mem.MemData.alignStore(
     reqStoreData, reqPaddr, reqLsuOp, XLEN)
 

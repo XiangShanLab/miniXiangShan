@@ -42,7 +42,7 @@ object MemData {
     (raw << (byteOff << 3))(xlen - 1, 0)
   }
 
-  /** Byte strobe for a store inside one XLEN-aligned word. */
+  /** Per-bit mask for merging a store inside one XLEN-aligned word. */
   def storeMask(paddr: UInt, lsuOp: UInt, xlen: Int): UInt = {
     val byteOff = paddr(wordOffBits(xlen) - 1, 0)
     val bitOff = byteOff << 3
@@ -54,6 +54,12 @@ object MemData {
       LsuOp.sd  -> Fill(xlen, 1.U(1.W))
     ))
     (mask(xlen - 1, 0) << bitOff)(xlen - 1, 0)
+  }
+
+  /** AXI byte enables: one bit per byte, unlike the cache merge bit mask. */
+  def storeStrobe(paddr: UInt, lsuOp: UInt, xlen: Int): UInt = {
+    val bitMask = storeMask(paddr, lsuOp, xlen)
+    VecInit((0 until wordBytes(xlen)).map(lane => bitMask(8 * lane))).asUInt
   }
 
   /** Merge a store into the selected XLEN word of a cache line. */
