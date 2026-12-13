@@ -157,7 +157,10 @@ class ROB(implicit p: Parameters) extends NSModule {
   val full  = (deqPtr.value === enqPtr.value) && (deqPtr.flag =/= enqPtr.flag)
   val count = enqPtr.distanceTo(deqPtr)
   io.robCount := count
-  io.head.valid := entries(deqPtr.value).valid
+  // The dequeue pointer advances when a serializing instruction retires.
+  // Its successor can still be squashed until rollback and redirect finish.
+  io.head.valid := entries(deqPtr.value).valid && !io.robPause &&
+    !io.robRedirect.valid && !(io.redirectInfo.valid && io.redirectInfo.bits.doRedirect)
   io.head.bits  := deqPtr //entries(deqPtr.value).robIdx
  
   // ================================================================

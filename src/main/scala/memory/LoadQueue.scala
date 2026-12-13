@@ -232,7 +232,7 @@ class LoadQueue(implicit p: Parameters) extends NSModule {
    
         // 情况 1：Uncache load (必须在 ROB Head 才能发射)
         when(isUncache) {
-          when(!hasOlderActive && io.robHead.bits === e.robIdxFull) {
+          when(!hasOlderActive && io.robHead.valid && io.robHead.bits === e.robIdxFull) {
              e.readyToIssue := true.B  // 满足条件，标记为可发射
           }
         }
@@ -290,7 +290,10 @@ class LoadQueue(implicit p: Parameters) extends NSModule {
     val issueEntry        = entries(issueIdx)
    
     // ── 3c. 真正的 DCache 请求 ──
-    io.dcacheReq.valid           := hasIssueCandidate && !isNewer(issueIdx) 
+    // Eligibility is registered; recheck the head grant at the issue handshake.
+    val canIssueLoad = issueEntry.cacheable ||
+      (io.robHead.valid && io.robHead.bits === issueEntry.robIdxFull)
+    io.dcacheReq.valid           := hasIssueCandidate && !isNewer(issueIdx) && canIssueLoad
     io.dcacheReq.bits.lqIdx      := issueIdx
     io.dcacheReq.bits.paddr      := issueEntry.paddr
     io.dcacheReq.bits.vaddr      := issueEntry.vaddr
