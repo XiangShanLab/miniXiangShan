@@ -170,12 +170,25 @@ class LoadQueueSpec extends AnyFlatSpec with ChiselScalatestTester {
         // Uncacheable loads retain their registered ROB-head-only slow path.
         reset()
         prime(cacheable = false)
+        // A matching pointer without a valid head grant cannot arm MMIO.
+        dut.io.robHead.bits.value.poke(20.U)
         dut.clock.step(3)
         dut.io.dcacheReq.valid.expect(false.B)
         dut.io.robHead.valid.poke(true.B)
         dut.io.robHead.bits.value.poke(20.U)
         dut.io.dcacheReq.valid.expect(false.B)
         dut.clock.step()
+        dut.io.dcacheReq.valid.expect(true.B)
+
+        // A stalled request must lose eligibility immediately on redirect.
+        dut.io.robHead.valid.poke(false.B)
+        dut.io.dcacheReq.ready.poke(true.B)
+        dut.io.dcacheReq.valid.expect(false.B)
+        dut.clock.step()
+        dut.io.robHead.valid.poke(true.B)
+        dut.io.robHead.bits.value.poke(21.U)
+        dut.io.dcacheReq.valid.expect(false.B)
+        dut.io.robHead.bits.value.poke(20.U)
         dut.io.dcacheReq.valid.expect(true.B)
 
         // Neither an exception nor a same-cycle redirect may enter the fast path.
